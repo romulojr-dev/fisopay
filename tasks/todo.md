@@ -1,8 +1,8 @@
 # FisoPay MVP: Task List
 
-> **Status (2026-12-05):** Tasks 1–20 built and verified locally in Docker. Still open (needs you):
-> push to GitHub so CI runs (Task 3/20), make the repo public, the three explanation rehearsals,
-> and the "two people read the README" check.
+> **Status (2026-12-05):** Tasks 1–20 built and verified. Public at github.com/romulojr-dev/fisopay;
+> first CI run green (110 tests, 98.8% coverage). Still open (needs you): confirm a failing test turns
+> CI red, the three explanation rehearsals, and the "two people read the README" check.
 
 See [plan.md](plan.md) for the overview and [SPEC.md](../SPEC.md) for the contract.
 Every task also clears the standing bar: Ruff clean, `uv run pytest` green, no weakened tests, SPEC updated if the contract changed.
@@ -267,7 +267,7 @@ Each task has a **Learn** line naming the concept it teaches, so you can study i
 **Description:** Walk through all 9 SPEC success criteria, add the coverage gate to CI, delete or quarantine `spikes/` (or keep it, linked from the README as "where this started"), and make the repo public.
 **Acceptance:**
 - [ ] All 9 criteria checked off with evidence (links to CI runs, the table)
-- [ ] CI enforces the coverage threshold
+- [x] CI enforces the coverage threshold
 **Verify:** Green CI on `main` and the checklist in the PR
 **Dependencies:** 19
 **Files:** `.github/workflows/ci.yml`, `SPEC.md`
