@@ -253,15 +253,26 @@ def transfer_locking(session: Session, from_id: int, to_id: int, amount: int) ->
 
 ## Success Criteria
 
-1. `docker compose up --build`, then `curl localhost:8000/health`, returns `200`.
-2. CI on every push runs Ruff, migrations and the full suite against Postgres 16, and is green.
-3. All endpoints in the API table behave as specified, including every listed error code.
-4. The concurrency suite passes for all three correct strategies and **proves `naive` corrupts the ledger**, 20/20 local runs.
-5. Same request ×10 in parallel produces exactly 1 transfer and 10 identical responses.
-6. The Hypothesis state machine passes at 500 examples locally.
-7. The invariant CLI reports zero violations on a DB after the benchmark, and finds violations after a `naive` run.
-8. `scripts/bench.py` prints a table with these columns: strategy, succeeded, rejected, invariant violations, throughput (tx/s), p95 latency, retries.
-9. The README's first screen shows that table and the one-line claim. Its body explains double-entry, lock ordering, the naive failure, the trade-offs between strategies, idempotency, and an architecture diagram.
+All 9 met as of 2026-12-05. Evidence for each:
+
+- [x] **1.** `docker compose up --build`, then `curl localhost:8000/health`, returns `200`.
+  *Evidence:* the runtime container returned `{"status":"ok","db":"ok"}`, and a curl walkthrough (deposit, transfer, replayed retry, insufficient funds, balance, statement) behaved as specified.
+- [x] **2.** CI on every push runs Ruff, migrations and the full suite against Postgres 16, and is green.
+  *Evidence:* [run 47469191224](https://github.com/romulojr-dev/fisopay/actions/runs/47469191224) is green (110 passed, coverage 98.83% against a 90% gate). The gate also blocks broken changes: a deliberately failing test on a throwaway branch turned CI red in [run 47515303873](https://github.com/romulojr-dev/fisopay/actions/runs/47515303873), and the branch was then deleted.
+- [x] **3.** All endpoints in the API table behave as specified, including every listed error code.
+  *Evidence:* `tests/api/` covers every endpoint and each error code (`account_not_found`, `transaction_not_found`, `insufficient_funds`, `same_account`, `already_reversed`, `cannot_reverse_reversal`, `invalid_cursor`, `idempotency_key_required`, `idempotency_key_reused`, `validation_error`, health `503`). Transfer tests run against all four strategies.
+- [x] **4.** The concurrency suite passes for all three correct strategies and **proves `naive` corrupts the ledger**, 20/20 local runs.
+  *Evidence:* `pytest -m concurrency` passed 20/20 consecutive runs, with no race window needed (Decision 7).
+- [x] **5.** Same request ×10 in parallel produces exactly 1 transfer and 10 identical responses.
+  *Evidence:* `tests/concurrency/test_idempotency.py` checks exactly that, for `locking`, `serializable` and `conditional_update`. 9 of the 10 responses carry `Idempotent-Replayed: true`.
+- [x] **6.** The Hypothesis state machine passes at 500 examples locally.
+  *Evidence:* `--hypothesis-profile=deep` passed (500 examples, 182 s). It has teeth: removing the recipient credit in `transfer_locking` was caught and shrunk to a minimal failing sequence.
+- [x] **7.** The invariant CLI reports zero violations on a DB after the benchmark, and finds violations after a `naive` run.
+  *Evidence:* against the bench database, the CLI printed 7 violations and exited `1` after a `naive` run, then `OK` with exit `0` after a `locking` run. `tests/unit/test_invariants.py::test_cli_exit_codes` covers it in CI.
+- [x] **8.** `scripts/bench.py` prints a table with these columns: strategy, succeeded, rejected, invariant violations, throughput (tx/s), p95 latency, retries.
+  *Evidence:* it prints all of those, plus errors and money created/destroyed. CI appends the table to each run's job summary.
+- [x] **9.** The README's first screen shows that table and the one-line claim. Its body explains double-entry, lock ordering, the naive failure, the trade-offs between strategies, idempotency, and an architecture diagram.
+  *Evidence:* `README.md` (table and claim at the top, all six topics in "How it works"), plus diagrams in `docs/architecture.md`.
 
 ## Decisions (resolved 2026-12-05)
 

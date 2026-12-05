@@ -1,8 +1,9 @@
 # FisoPay MVP: Task List
 
 > **Status (2026-12-05):** Tasks 1–20 built and verified. Public at github.com/romulojr-dev/fisopay;
-> first CI run green (110 tests, 98.8% coverage). Still open (needs you): confirm a failing test turns
-> CI red, the three explanation rehearsals, and the "two people read the README" check.
+> first CI run green (110 tests, 98.8% coverage). CI proven to go red on a failing test. All 9 SPEC
+> success criteria recorded with evidence. Still open (needs you): understanding the structure,
+> the explanation rehearsals, and the "two people read the README" check.
 
 See [plan.md](plan.md) for the overview and [SPEC.md](../SPEC.md) for the contract.
 Every task also clears the standing bar: Ruff clean, `uv run pytest` green, no weakened tests, SPEC updated if the contract changed.
@@ -43,7 +44,7 @@ Each task has a **Learn** line naming the concept it teaches, so you can study i
 **Description:** A workflow running on push/PR: uv install, Ruff lint and format check, pytest against a `postgres:16` service container.
 **Learn:** CI service containers, env vars for the test DB.
 **Acceptance:**
-- [ ] CI is green on push, and a deliberately failing test turns it red (then revert)
+- [x] CI is green on push, and a deliberately failing test turns it red (then revert)
 - [x] `.gitattributes` forces LF
 **Verify:** Push a branch and check the Actions tab
 **Dependencies:** 2
@@ -266,7 +267,7 @@ Each task has a **Learn** line naming the concept it teaches, so you can study i
 ### Task 20: Final audit against the SPEC success criteria
 **Description:** Walk through all 9 SPEC success criteria, add the coverage gate to CI, delete or quarantine `spikes/` (or keep it, linked from the README as "where this started"), and make the repo public.
 **Acceptance:**
-- [ ] All 9 criteria checked off with evidence (links to CI runs, the table)
+- [x] All 9 criteria checked off with evidence (links to CI runs, the table)
 - [x] CI enforces the coverage threshold
 **Verify:** Green CI on `main` and the checklist in the PR
 **Dependencies:** 19
@@ -274,5 +275,5 @@ Each task has a **Learn** line naming the concept it teaches, so you can study i
 **Scope:** XS
 
 ### ✅ Checkpoint 5: Done
-- [ ] All SPEC success criteria met, repo public
+- [x] All SPEC success criteria met, repo public
 - [ ] Final interview rehearsal: a 5-minute walkthrough of the repo, out loud
