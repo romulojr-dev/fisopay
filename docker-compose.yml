@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fisopay
+      POSTGRES_PASSWORD: fisopay
+      POSTGRES_DB: fisopay
+    # Concurrency tests open ~50 connections at once.
+    command: ["postgres", "-c", "max_connections=200"]
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fisopay -d fisopay"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      target: runtime
+    environment:
+      FISOPAY_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@db:5432/fisopay
+      FISOPAY_TRANSFER_STRATEGY: ${FISOPAY_TRANSFER_STRATEGY:-locking}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Tooling container: tests, lint, migrations, scripts. Source is bind-mounted.
+  #   docker compose run --rm dev uv run pytest
+  dev:
+    build:
+      context: .
+      target: dev
+    profiles: ["dev"]
+    environment:
+      FISOPAY_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@db:5432/fisopay
+      FISOPAY_TEST_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@db:5432/fisopay_test
+      FISOPAY_BENCH_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@db:5432/fisopay_bench
+    volumes:
+      - .:/app
+      - uv-cache:/root/.cache/uv
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uv-cache:
