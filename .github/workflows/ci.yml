@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fisopay
+          POSTGRES_PASSWORD: fisopay
+          POSTGRES_DB: fisopay
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fisopay -d fisopay"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      FISOPAY_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@localhost:5432/fisopay
+      FISOPAY_TEST_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@localhost:5432/fisopay_test
+      FISOPAY_BENCH_DATABASE_URL: postgresql+psycopg://fisopay:fisopay@localhost:5432/fisopay_bench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Migrate (up, down, up)
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+      - name: Tests (incl. concurrency + property) with coverage gate
+        run: >
+          uv run pytest -v
+          --cov=fisopay.ledger --cov=fisopay.idempotency
+          --cov-report=term-missing --cov-fail-under=90
+      - name: Benchmark (strategy comparison)
+        run: uv run python scripts/bench.py --transfers 1000 --workers 32 --seed 42 >> "$GITHUB_STEP_SUMMARY"
